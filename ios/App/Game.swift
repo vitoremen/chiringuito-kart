@@ -89,7 +89,9 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
             g.impactOccurred()
             g.prepare()
         case "share":
-            let items: [Any] = [m["text"] as? String, (m["url"] as? String).flatMap(URL.init(string:))].compactMap { $0 }
+            var items: [Any] = []
+            if let text = m["text"] as? String { items.append(text) }
+            if let link = m["url"] as? String, let url = URL(string: link) { items.append(url) }
             let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
             sheet.popoverPresentationController?.sourceView = view
             sheet.popoverPresentationController?.sourceRect = CGRect(x: 80, y: 120, width: 1, height: 1)
@@ -110,10 +112,20 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
 
     func webView(_ w: WKWebView, didFinish navigation: WKNavigation!) {
         #if DEBUG
-        // Capturas automáticas en el simulador: empieza una carrera sin tocar la pantalla
-        if ProcessInfo.processInfo.environment["AUTOSTART"] != nil {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { w.evaluateJavaScript("document.getElementById('start').click()") }
+        // Prueba automática en el simulador: apunta el estado del juego y empieza una carrera sin tocar la pantalla
+        guard ProcessInfo.processInfo.environment["AUTOSTART"] != nil else { return }
+        let note = { (name: String) in
+            let js = "JSON.stringify({sala:document.getElementById('net').textContent,on:document.getElementById('net').className,mini:[...document.querySelectorAll('#trk img')].map(i=>i.naturalWidth),pantalla:[innerWidth,innerHeight,devicePixelRatio],tiempo:document.getElementById('tm').textContent})"
+            w.evaluateJavaScript(js) { value, error in
+                let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                try? "\(value ?? error.debugDescription)".write(to: dir.appendingPathComponent(name + ".txt"), atomically: true, encoding: .utf8)
+            }
         }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 45) {
+            note("vestibulo")
+            w.evaluateJavaScript("document.getElementById('start').click()")
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 75) { note("carrera") }
         #endif
     }
 
