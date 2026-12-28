@@ -1,0 +1,14 @@
+name: Sonda
+on: { push: { branches: [prueba-ci] } }
+permissions: { contents: write }
+jobs:
+  sonda:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, macos-15, macos-26] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 3
+    steps:
+      - run: |
+          git init -q -b "sonda-${{ matrix.os }}" p && cd p && date -u > fecha.txt
+          git -c user.name=ci -c user.email=41898282+github-actions[bot]@users.noreply.github.com add -A
+          git -c user.name=ci -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm sonda
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD
