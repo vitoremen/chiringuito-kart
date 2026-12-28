@@ -61,6 +61,13 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(WeakHandler(self), name: "native")
 
+        #if DEBUG
+        // El simulador dibuja sin tarjeta gráfica: en la prueba automática basta con poca resolución
+        if ProcessInfo.processInfo.environment["AUTOSTART"] != nil {
+            config.userContentController.addUserScript(WKUserScript(source: "Object.defineProperty(window,'devicePixelRatio',{get:()=>0.5})", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        #endif
+
         web = WKWebView(frame: view.bounds, configuration: config)
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.navigationDelegate = self
@@ -121,11 +128,11 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
                 try? "\(value ?? error.debugDescription)".write(to: dir.appendingPathComponent(name + ".txt"), atomically: true, encoding: .utf8)
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 45) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 30) {
             note("vestibulo")
             w.evaluateJavaScript("document.getElementById('start').click()")
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 75) { note("carrera") }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 50) { note("carrera") }
         #endif
     }
 
