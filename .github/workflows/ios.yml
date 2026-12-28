@@ -1,4 +1,4 @@
-# Compila la app de iPhone en un Mac de GitHub, la abre en el simulador y guarda capturas.
+# Compila la app de iPhone en un Mac de GitHub, la abre en el simulador y guarda capturas en la rama ios-capturas.
 name: iOS
 on:
   workflow_dispatch:
@@ -6,58 +6,32 @@ on:
     branches: [main]
     paths: ["ios/**", "game.js", "index.html", ".github/workflows/ios.yml"]
 permissions:
-  contents: write
+  contents: read
 concurrency: { group: ios, cancel-in-progress: true }
 jobs:
-  build:
+  app:
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Compilar para el simulador
-        run: |
-          mkdir -p out
-          xcodebuild -version | tee out/log.txt
-          xcodebuild -project ios/ClockworkKarts.xcodeproj -scheme ClockworkKarts -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim build 2>&1 | tee build.log | grep -E " (error|warning):|\*\* BUILD" | sort -u | tee -a out/log.txt
-          test "${PIPESTATUS[0]}" -eq 0
       - name: Compilar para iPhone (sin firmar)
         run: |
           xcodebuild -project ios/ClockworkKarts.xcodeproj -scheme ClockworkKarts -configuration Release \
-            -destination 'generic/platform=iOS' -derivedDataPath build/dev CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E " (error|warning):|\*\* BUILD" | sort -u | tee -a out/log.txt
-          test "${PIPESTATUS[0]}" -eq 0
-          mkdir Payload && cp -R build/dev/Build/Products/Release-iphoneos/ClockworkKarts.app Payload/
-          zip -qry ClockworkKarts-sin-firmar.ipa Payload && ls -la *.ipa | tee -a out/log.txt
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/ClockworkKarts.app Payload/
+          zip -qry ClockworkKarts-sin-firmar.ipa Payload
       - uses: actions/upload-artifact@v4
         with: { name: ClockworkKarts-sin-firmar, path: ClockworkKarts-sin-firmar.ipa }
-      - name: Abrir en el simulador
-        id: sim
-        continue-on-error: true
-        timeout-minutes: 25
-        run: |
-          set +e
-          # cada orden tiene su límite: un simulador atascado no puede bloquear el resultado
-          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
-          say() { echo "$(date -u +%T) $*" | tee -a out/log.txt; }
-          APP=io.github.vitoremen.clockworkkarts
-          ID=$(xcrun simctl list devices available -j | python3 -c "
-          import json,sys
-          d=[(r,x) for r,v in json.load(sys.stdin)['devices'].items() if 'iOS' in r for x in v if x['name'].startswith('iPhone')]
-          d.sort(key=lambda q:q[0]); r,x=d[-1]; print(x['name'],r.split('.')[-1],file=sys.stderr); print(x['udid'])" 2>> out/log.txt)
-          say arrancando; xcrun simctl boot "$ID"; lim 480 xcrun simctl bootstatus "$ID" -b > /dev/null || say "arranque lento"
-          for n in 1 2 3; do say "instalando ($n)"; lim 200 xcrun simctl install "$ID" build/sim/Build/Products/Debug-iphonesimulator/ClockworkKarts.app && say instalada && break; done
-          for n in 1 2; do SIMCTL_CHILD_AUTOSTART=1 lim 150 xcrun simctl launch "$ID" $APP 2>&1 | tee -a out/log.txt; test "${PIPESTATUS[0]}" -eq 0 && say abierta && break; done
-          DATA=$(lim 30 xcrun simctl get_app_container "$ID" $APP data)
-          for t in 1 2 3 4 5; do sleep 14; lim 40 xcrun simctl io "$ID" screenshot "out/$t.png" > /dev/null 2>&1; say "captura $t"; done
-          sleep 5; for f in "$DATA"/Documents/*.txt; do say "$(basename "$f") $(cat "$f")"; done
-          pgrep -fl ClockworkKarts.app | tee -a out/log.txt || say "LA APP NO SIGUE ABIERTA"
-          sips -r 270 out/*.png > /dev/null; sips -Z 1300 out/*.png > /dev/null
-          test -s "$DATA/Documents/carrera.txt" && test -s out/5.png
-      - name: Guardar capturas en la rama ios-capturas
-        if: always()
-        run: |
-          cd out && git init -q -b ios-capturas
-          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          echo "commit $GITHUB_SHA · ${{ job.status }} · simulador ${{ steps.sim.outcome }}" >> log.txt
-          git add -A && git commit -qm "Capturas de la app"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ios-capturas
+  simulador:
+    needs: app
+    if: always()
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ios/prueba.sh
+        env:
+          TOKEN: ${{ github.token }}
+          APP_RESULT: ${{ needs.app.result }}
