@@ -1,0 +1,4 @@
+import{build}from'esbuild';import{copyFileSync as c,mkdirSync,readFileSync,writeFileSync}from'fs';import{createHash}from'crypto';
+const t=process.argv[2]==='test',o=t?'test':'dist';mkdirSync(o,{recursive:true});
+await build({entryPoints:['src/main.js'],bundle:true,minify:!t,format:'esm',target:['es2020','safari15'],outfile:o+'/game.js',define:{__TEST__:String(t),'process.env.NODE_ENV':'"production"',global:'globalThis'},alias:{mqtt:'./node_modules/mqtt/dist/mqtt.esm.js'},legalComments:'none',logLevel:'warning'});
+const v=createHash('sha1').update(readFileSync(o+'/game.js')).digest('hex').slice(0,8);writeFileSync(o+'/index.html',readFileSync('index.html','utf8').replace(/src="?game\.js"?/,`src="game.js?v=${v}"`));c('icon.png',o+'/icon.png');c('node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2',o+'/lilita.woff2');c('node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2',o+'/figtree.woff2');
