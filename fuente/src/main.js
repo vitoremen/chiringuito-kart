@@ -34,7 +34,7 @@ const toApp=e=>rot?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY];
 
 // ---------- estado ----------
 const me={name:(store.get('name')||'Piloto '+(10+Math.random()*90|0)).slice(0,14),ch:clamp(parseInt(store.get('ch',Math.random()*8|0))||0,0,7),tr:clamp(parseInt(store.get('tr',0))||0,0,5),pts:0};
-const opt={asi:+store.get('asi',1),bots:+store.get('bots',1),niv:+store.get('niv',1)};let sound=store.get('snd')!=='0';setSound(sound);
+const opt={asi:+store.get('asi',1),bots:+store.get('bots',1),niv:+store.get('niv',1),vol:+store.get('vol',0)};let sound=store.get('snd')!=='0';setSound(sound);
 let W=null,net=null,myId='yo',mode='load',cur=null,karts=[],mine=null,t0=0,lastN=0,evs=[],done=new Set,evN=0,over=false,projs=[],hazs=[],birds=[],shk=0,confetti=0,hits=0,moodT=0;
 const rt=()=>(performance.now()-t0)/1000;
 const clean=s=>(typeof s==='string'?s.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14):'')||'Piloto';
@@ -168,25 +168,30 @@ function bind(){const tap=(e,f)=>e.addEventListener('click',()=>{unlock();SFX.ui
  tap($('start'),()=>{fs();launch()});tap($('again'),()=>launch());tap($('back'),lobby);tap($('nm'),()=>{const n=prompt('Tu nombre',me.name);if(n!==null&&n.trim()){me.name=clean(n);store.set('name',me.name);hello();ui()}});
  tap($('inv'),async()=>{const url=location.href;if(navigator.share){try{await navigator.share({title:'Trastos',text:'Entra en mi sala y corremos:',url});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);$('inv').textContent='Enlace copiado'}catch{$('inv').textContent='Copia la barra'}setTimeout(()=>$('inv').textContent='Invitar',2400)});
  const sI=()=>{$('snd').innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4.500V5L8 9.500z" fill="currentColor"/>'+(sound?'<path d="M16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/>':'<path d="m16.500 9.500 5 5M21.500 9.500l-5 5"/>')+'</svg>';$('snd').setAttribute('aria-pressed',sound)};sI();tap($('snd'),()=>{sound=!sound;store.set('snd',sound?1:0);setSound(sound);sI()});
- const segs=()=>document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===opt[b.parentNode.dataset.k]));segs();document.querySelectorAll('.seg button').forEach(b=>tap(b,()=>{const k=b.parentNode.dataset.k;opt[k]=+b.dataset.v;store.set(k,opt[k]);segs()}));tap($('cog'),()=>$('set').hidden=false);tap($('setx'),()=>$('set').hidden=true);
+ const segs=()=>{$('hud').className=opt.vol?'vb':'vs';document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===opt[b.parentNode.dataset.k]))};segs();document.querySelectorAll('.seg button').forEach(b=>tap(b,()=>{const k=b.parentNode.dataset.k;opt[k]=+b.dataset.v;store.set(k,opt[k]);segs()}));tap($('cog'),()=>$('set').hidden=false);tap($('setx'),()=>$('set').hidden=true);
  let qt=0;$('quit').addEventListener('click',()=>{if(performance.now()-qt<2500){$('quit').textContent='Salir';lobby()}else{qt=performance.now();$('quit').textContent='¿Seguro?';setTimeout(()=>$('quit').textContent='Salir',2500)}});controls()}
 function fs(){if(matchMedia('(pointer:coarse)').matches&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}
 // ---------- mandos ----------
-const keys={},tL=new Map,drP=new Set;let ax=0,side=0;let goT=0,drWas=false;
+const keys={},tL=new Map,drP=new Set;let ax=0,side=0,slI=null,slC=0,slV=0;let goT=0,drWas=false;
 function drDown(){if(mode!=='race'||!mine)return;const t=rt();if(t<0){goT=goT||t;return}if(mine.fin===null)F.hop(mine,(a,b,c)=>kev(mine,a,b,c))}
 function controls(){const zl=$('zl'),zr=$('zr'),cap=(z,e)=>{try{z.setPointerCapture(e.pointerId)}catch{}};
+ // slider: tocar la barra gira según el punto tocado; tocar fuera la trae al dedo. Si el dedo se pasa del tope, la barra lo acompaña y volver es inmediato
+ const sl=$('sl'),kn=sl.firstElementChild;let home=0,R=60;
+ const slM=x=>{if(x>slC+R)slC=x-R;else if(x<slC-R)slC=x+R;const v=(x-slC)/R,a=Math.min(1,Math.max(0,Math.abs(v)-.06)/.82);slV=Math.sign(v)*a**1.8;sl.style.transform=`translateX(${(slC-home).toFixed(1)}px)`;kn.style.transform=`translateX(${(x-slC).toFixed(1)}px)`};
+ const slD=e=>{const x=toApp(e)[0],w=sl.offsetWidth;home=sl.offsetLeft+w/2;R=(w-kn.offsetWidth)/2-3;slI=e.pointerId;slC=Math.abs(x-home)<=w/2?home:x;sl.className='a';slM(x)};
+ slU=()=>{slI=null;slV=0;sl.className='';sl.style.transform=kn.style.transform=''};
  // cada dedo decide por el lado de la línea central en que está; manda el último en llegar y se puede deslizar de un botón a otro
  const upd=()=>{const v=[...tL.values()].pop();side=v===undefined?0:v<arX()?-1:1};
- zl.addEventListener('pointerdown',e=>{e.preventDefault();unlock();tL.delete(e.pointerId);tL.set(e.pointerId,toApp(e)[0]);cap(zl,e);upd()});
- zl.addEventListener('pointermove',e=>{if(tL.has(e.pointerId)){tL.set(e.pointerId,toApp(e)[0]);upd()}});
- const up=e=>{tL.delete(e.pointerId);drP.delete(e.pointerId);upd()};for(const n of['pointerup','pointercancel','lostpointercapture'])for(const z of[zl,zr])z.addEventListener(n,up);
+ zl.addEventListener('pointerdown',e=>{e.preventDefault();unlock();if(!opt.vol){slD(e);cap(zl,e);return}tL.delete(e.pointerId);tL.set(e.pointerId,toApp(e)[0]);cap(zl,e);upd()});
+ zl.addEventListener('pointermove',e=>{if(e.pointerId===slI)slM(toApp(e)[0]);else if(tL.has(e.pointerId)){tL.set(e.pointerId,toApp(e)[0]);upd()}});
+ const up=e=>{if(e.pointerId===slI)slU();tL.delete(e.pointerId);drP.delete(e.pointerId);upd()};for(const n of['pointerup','pointercancel','lostpointercapture'])for(const z of[zl,zr])z.addEventListener(n,up);
  zr.addEventListener('pointerdown',e=>{e.preventDefault();unlock();drP.add(e.pointerId);cap(zr,e);drDown()});
  $('it').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlock();if(mine)useItem(mine)});
- const K={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',' ':'d',Shift:'d',e:'i',Enter:'i',ArrowUp:'i'};addEventListener('keydown',e=>{unlock();const k=K[e.key]||K[e.key.toLowerCase()];if(mode!=='race'||!k||$('hud').hidden)return;e.preventDefault();if(k==='i'){if(!e.repeat&&mine)useItem(mine);return}if(!keys[k]&&k==='d')drDown();keys[k]=true});addEventListener('keyup',e=>{const k=K[e.key]||K[e.key.toLowerCase()];if(k)keys[k]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;drP.clear();tL.clear();side=0});
+ const K={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',' ':'d',Shift:'d',e:'i',Enter:'i',ArrowUp:'i'};addEventListener('keydown',e=>{unlock();const k=K[e.key]||K[e.key.toLowerCase()];if(mode!=='race'||!k||$('hud').hidden)return;e.preventDefault();if(k==='i'){if(!e.repeat&&mine)useItem(mine);return}if(!keys[k]&&k==='d')drDown();keys[k]=true});addEventListener('keyup',e=>{const k=K[e.key]||K[e.key.toLowerCase()];if(k)keys[k]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;drP.clear();tL.clear();side=0;slU()});
  for(const n of['gesturestart','contextmenu','dblclick'])document.addEventListener(n,e=>e.preventDefault());document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false})}
-let arC=0,arW=0;const arX=()=>{if(arW!==AW){const a=$('arr'),c=a.children;if(!a.offsetWidth)return AW*.19;arW=AW;arC=a.offsetLeft+(c[0].offsetLeft+c[0].offsetWidth+c[1].offsetLeft)/2}return arC};
+let slU=()=>{};let arC=0,arW=0;const arX=()=>{if(arW!==AW){const a=$('arr'),c=a.children;if(!a.offsetWidth)return AW*.19;arW=AW;arC=a.offsetLeft+(c[0].offsetLeft+c[0].offsetWidth+c[1].offsetLeft)/2}return arC};
 // toque corto = corrección; mantener = giro a fondo en un tercio de segundo
-function readInput(dt){const s=(keys.r?1:0)-(keys.l?1:0)||side;ax=F.press(ax,s,dt);inp.st=ax;inp.dr=drP.size>0||!!keys.d;if(__TEST__&&window.__bot){F.drive(mine,W.T,mine.inp,0,1);inp.st=mine.inp.st;inp.dr=mine.inp.dr}if(__TEST__&&window.__hum)window.__hum(mine,W.T,inp)}
+function readInput(dt){const s=(keys.r?1:0)-(keys.l?1:0)||side;ax=F.press(ax,s,dt);inp.st=slI!==null&&!s?slV:ax;inp.dr=drP.size>0||!!keys.d;if(__TEST__&&window.__bot){F.drive(mine,W.T,mine.inp,0,1);inp.st=mine.inp.st;inp.dr=mine.inp.dr}if(__TEST__&&window.__hum)window.__hum(mine,W.T,inp)}
 // ---------- dibujo ----------
 const MC=$('map').getContext('2d');let mapP=null,mapT=null,mapB=null;
 function mapPath(){const t=W.T;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<t.N;i++){a=Math.min(a,t.X[i]);b=Math.max(b,t.X[i]);c=Math.min(c,t.Z[i]);d=Math.max(d,t.Z[i])}const s=214/Math.max(b-a,d-c);mapT=[s,126-(a+b)/2*s,126-(c+d)/2*s];mapP=new Path2D;for(let i=0;i<t.N;i+=5){const x=t.X[i]*s+mapT[1],y=t.Z[i]*s+mapT[2];i?mapP.lineTo(x,y):mapP.moveTo(x,y)}mapP.closePath();mapB=mapB||document.createElement('canvas');mapB.width=mapB.height=252;const c_=mapB.getContext('2d');c_.lineJoin='round';c_.strokeStyle='#17161c';c_.lineWidth=20;c_.stroke(mapP);c_.strokeStyle='#fff';c_.lineWidth=11;c_.stroke(mapP);c_.fillStyle='#f0231d';c_.fillRect(t.X[0]*s+mapT[1]-10,t.Z[0]*s+mapT[2]-3,20,6)}

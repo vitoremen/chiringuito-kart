@@ -38,12 +38,12 @@ export function step(k,inp,T,env,dt,ev){
   if(k.dr&&(!inp.dr||vf<9||k.stun>0)){if(!inp.dr&&k.tier>0&&k.stun<=0){k.boost=Math.max(k.boost,BOOST[k.tier-1]);ev('turbo',k.tier)}k.dr=0;k.cg=0;k.tier=0}
   const a=Math.atan2(vr,Math.max(4,Math.abs(vf)));k.slip=a;let tw;
   if(k.dr){
-   const inn=st*k.dr,bt=-k.dr*(.3+(inn>0?.23:P.op)*inn),kd=3.35*(grip<1?.86:1);const av=-vr*kd*dt;vr+=av;
+   const inn=st*k.dr,bt=-k.dr*(.3+(inn>0?P.di:P.op)*inn),kd=3.35*(grip<1?.86:1);const av=-vr*kd*dt;vr+=av;
    tw=kd*Math.sin(a)+(bt-a)*7.5;k.cg+=dt*(k.off?.4:1)*(.72+.5*Math.max(0,inn))*clamp(Math.abs(a)/.3,.3,1.15);
    const t=k.cg>TIERS[2]?3:k.cg>TIERS[1]?2:k.cg>TIERS[0]?1:0;if(t>k.tier){k.tier=t;ev('tier',t)}
   }else{
-   const mx=(k.stun>0?13:50*grip*(k.off?.62:1))*dt;vr+=clamp(-vr*Math.min(1,15*dt)/1,-mx,mx);
-   tw=-st*lerp(2.5,1.0,clamp((Math.abs(vf)-8)/32,0,1))*clamp(vf/7,-1,1)*(k.off?.85:1);
+   const mx=(k.stun>0?13:P.gr*grip*(k.off?.62:1))*dt;vr+=clamp(-vr*Math.min(1,15*dt)/1,-mx,mx);
+   tw=-st*lerp(P.t0,P.t1,clamp((Math.abs(vf)-8)/32,0,1))*clamp(vf/7,-1,1)*(k.off?.85:1);
   }
   k.w=damp(k.w,tw,k.dr?16:12,dt);
  }else{if(k.dr){if(!inp.dr){if(k.tier>0)k.rel=k.tier;k.dr=0;k.cg=0;k.tier=0}else k.cg+=dt*.6}k.w=damp(k.w,-st*(k.glide?.85:.5),5,dt);if(k.boost>0&&vf<vm)vf+=20*dt;if(k.glide){const y=-k.w*dt,c=Math.cos(y),n=Math.sin(y),f=vf*c-vr*n;vr=(vf*n+vr*c)*Math.exp(-3*dt);vf=f}}
@@ -77,7 +77,7 @@ export function assist(k,T,inp,o){o.st=inp.st;o.dr=inp.dr;o.thr=1;o.brk=false;if
   o.st=clamp(inp.st*(out?1-.75*x:1)+h*(a<.12?.85:h*inp.st>0?P.fa:P.co+.6*x),-1,1)}
  else{const mv=Math.atan2(-k.vx,-k.vz);T.at(k.s+8+k.sp*P.la,clamp(k.d,-w+3,w-3),o.t);const e=wrapA(Math.atan2(-(o.t.x-k.x),-(o.t.z-k.z))-mv),h=clamp(-e*3.2,-1,1);o.st=clamp(inp.st*(1-P.dm)+h*P.dh,-1,1)}
  if(k.boost<=0){let m=0;for(let q=3;q<k.sp*.8;q+=4)m=Math.max(m,Math.abs(T.k(k.s+q))*(1-q/110));const vt=Math.sqrt((k.dr||inp.dr?P.vd:P.vn)/Math.max(.004,m));if(k.vf>vt+1){o.thr=0;o.brk=k.vf>vt+3}}return o}
-export const P={vn:35,vd:50,la:.36,dm:.6,dh:1.1,op:.55,fa:.6,co:.7};
+export const P={t0:2.8,t1:1.6,gr:70,di:.28,vn:35,vd:50,la:.46,dm:.6,dh:1.1,op:.55,fa:.6,co:.55};
 // conducción automática
 export function drive(k,T,o,dt,lvl=1){
  const la=9+k.sp*.42,kk=T.k(k.s+la*1.25),w=T.w(k.s+la);let td=clamp(-kk*w*26,-w*.62,w*.62)+k.lane*(1-Math.min(1,Math.abs(kk)*45));if(o.avoid!==undefined)td=o.avoid;
