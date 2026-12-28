@@ -1,0 +1,55 @@
+# Compila la app de iPhone en un Mac de GitHub, la abre en el simulador y guarda capturas.
+name: iOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["ios/**", "game.js", "index.html", ".github/workflows/ios.yml"]
+permissions:
+  contents: write
+concurrency: { group: ios, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar para el simulador
+        run: |
+          mkdir -p out
+          xcodebuild -version | tee out/log.txt
+          xcodebuild -project ios/ClockworkKarts.xcodeproj -scheme ClockworkKarts -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim build 2>&1 | tee build.log | grep -E "error:|warning:|BUILD" | sort -u | tee -a out/log.txt
+          test "${PIPESTATUS[0]}" -eq 0
+      - name: Compilar para iPhone (sin firmar)
+        run: |
+          xcodebuild -project ios/ClockworkKarts.xcodeproj -scheme ClockworkKarts -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build/dev CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|warning:|BUILD" | sort -u | tee -a out/log.txt
+          test "${PIPESTATUS[0]}" -eq 0
+          mkdir Payload && cp -R build/dev/Build/Products/Release-iphoneos/ClockworkKarts.app Payload/
+          zip -qry ClockworkKarts-sin-firmar.ipa Payload && ls -la *.ipa | tee -a out/log.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: ClockworkKarts-sin-firmar, path: ClockworkKarts-sin-firmar.ipa }
+      - name: Abrir en el simulador
+        if: success()
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=[(r,x) for r,v in json.load(sys.stdin)['devices'].items() if 'iOS' in r for x in v if x['name'].startswith('iPhone')]
+          d.sort(key=lambda q:q[0]); r,x=d[-1]; print(x['udid'])")
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b > /dev/null
+          xcrun simctl install "$ID" build/sim/Build/Products/Debug-iphonesimulator/ClockworkKarts.app
+          SIMCTL_CHILD_AUTOSTART=1 xcrun simctl launch "$ID" io.github.vitoremen.clockworkkarts | tee -a out/log.txt
+          for t in 1 2 3 4 5 6; do sleep 12; xcrun simctl io "$ID" screenshot "out/$t.png"; done
+          xcrun simctl openurl "$ID" "clockworkkarts://ABCD2345" || true
+          sleep 8; xcrun simctl io "$ID" screenshot out/7.png
+          xcrun simctl spawn "$ID" launchctl list | grep clockwork | tee -a out/log.txt || echo "LA APP NO SIGUE ABIERTA" | tee -a out/log.txt
+          sips -Z 1300 out/*.png > /dev/null
+      - name: Guardar capturas en la rama ios-capturas
+        if: always()
+        run: |
+          cd out && git init -q -b ios-capturas
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "commit $GITHUB_SHA · ${{ job.status }}" >> log.txt
+          git add -A && git commit -qm "Capturas de la app"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ios-capturas

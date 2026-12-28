@@ -3,10 +3,10 @@
 import{clamp,lerp,wrapA,damp}from'./util.js';
 import{SHOULDER}from'./track.js';
 export const G=27,VMAX=40,WB=1.32,TW=.98,RAD=1.3;
-export const TIERS=[.55,1.3,2.3],BOOST=[.8,1.4,2.2];
+export const TIERS=[.55,1.3,2.3],BOOST=[.8,1.4,2.2],KICK=[5,8,11];
 export function newKart(o){return Object.assign({x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,w:0,st:0,gnd:true,H:0,air:0,
  i:0,s:0,d:0,lap:0,prog:0, boost:0,stun:0,slow:0,inv:0,shield:0,coins:0,skill:1,
- dr:0,cg:0,tier:0,hopT:0,trick:0,glide:false,slip:0,sp:0,vf:0,off:false,acc:0,
+ dr:0,cg:0,tier:0,hopT:0,trick:0,glide:false,slip:0,vo:0,sp:0,vf:0,off:false,acc:0,
  hb:0,hv:0,pitch:0,pv:0,roll:0,rv:0,wh:[0,0,0,0],spin:0,stuck:0,draft:0},o)}
 export function place(k,T,s,d){const o=T.at(s,d,{});k.x=o.x;k.z=o.z;k.y=k.H=o.y;k.yaw=o.a;k.i=T.idx(s);k.s=T.wrap(s);k.d=d;k.vx=k.vy=k.vz=k.w=0}
 const q={},wq={};
@@ -23,7 +23,7 @@ export function step(k,inp,T,env,dt,ev){
  const gap=k.y-H;if(k.gnd&&gap<.3&&gap>-.5&&k.vy-gv<3.2&&k.hopT<=0)k.vy=Math.min(k.vy,gv-.01); // pega el kart a las ondulaciones suaves
  k.y+=k.vy*dt;k.hopT-=dt;
  if(k.y<=H){const imp=gv-k.vy;if(!k.gnd){if(imp>2.5)ev('land',imp);k.hv-=Math.min(9,imp*.62);if(k.trick>0){k.boost=Math.max(k.boost,1);ev('trick')}k.trick=0;k.glide=false}
-  k.y=H;k.vy=gv;k.gnd=true;k.air=0;if(k.rel){k.boost=Math.max(k.boost,BOOST[k.rel-1]);ev('turbo',k.rel);k.rel=0}}else if(gap>.12||k.hopT>0){if(k.gnd&&k.hopT<=0)ev('jump',k.vy);k.gnd=false;k.air+=dt;if(k.air>.38&&k.y-H>1.7&&k.vy<3)k.glide=true}
+  k.y=H;k.vy=gv;k.gnd=true;k.air=0;if(k.rel){k.boost=Math.max(k.boost,BOOST[k.rel-1]);k.vx-=Math.sin(k.yaw)*KICK[k.rel-1];k.vz-=Math.cos(k.yaw)*KICK[k.rel-1];ev('turbo',k.rel);k.rel=0}}else if(gap>.12||k.hopT>0){if(k.gnd&&k.hopT<=0)ev('jump',k.vy);k.gnd=false;k.air+=dt;if(k.air>.38&&k.y-H>1.7&&k.vy<3)k.glide=true}
  // --- horizontal
  let vf=k.vx*fx0+k.vz*fz0,vr=k.vx*rx0+k.vz*rz0;const sp0=Math.hypot(k.vx,k.vz);
  k.off=k.gnd&&Math.abs(k.d)>w+.2;
@@ -33,20 +33,26 @@ export function step(k,inp,T,env,dt,ev){
  if(k.gnd){
   if(vf<vm)vf+=(k.boost>0?64:23*(k.off?.7:1))*thr*(1-Math.max(0,vf/vm)**3)*dt;else vf-=Math.min(k.stun>0?30:inp.brk?38:16,(vf-vm)*(k.off?2.6:1.5)+1)*dt;
   vf-=g0*pg*.42*dt;vr-=g0*rg*.5*dt; // la pendiente frena y el peralte ayuda
-  // derrape: se arma con el salto y engancha hacia donde giras
-  if(inp.dr&&!k.dr&&k.stun<=0&&vf>13&&Math.abs(inp.st)>.22&&!k.off){k.dr=Math.sign(inp.st);k.cg=0;k.tier=0;ev('drift')}
-  if(k.dr&&(!inp.dr||vf<9||k.stun>0)){if(!inp.dr&&k.tier>0&&k.stun<=0){k.boost=Math.max(k.boost,BOOST[k.tier-1]);ev('turbo',k.tier)}k.dr=0;k.cg=0;k.tier=0}
+  // derrape: se arma con el salto y queda fijado hacia donde giras. El volante solo cierra o abre el arco: ni lo rompe ni lo invierte
+  if(inp.dr&&!k.dr&&k.stun<=0&&vf>13&&Math.abs(inp.st)>.18&&!k.off){k.dr=Math.sign(inp.st);k.cg=0;k.tier=0;k.dt=0;ev('drift')}
+  if(k.dr&&(!inp.dr||vf<9||k.stun>0)){
+   // al soltar sale despedido: el morro se endereza hacia donde ya ibas (vo guarda el gesto para el dibujo)
+   if(!inp.dr&&k.stun<=0){let e=Math.atan2(vr,vf);if(inp.as)e-=clamp(wrapA(T.A[T.idx(k.s+8+k.sp*.3)]-k.yaw+e),-P.ex,P.ex);const v=Math.hypot(vf,vr)+(k.tier?KICK[k.tier-1]:0);vf=v*Math.cos(e);vr=v*Math.sin(e);k.yaw-=e;k.vo+=e;k.w*=.3}
+   if(!inp.dr&&k.stun<=0&&k.tier>0){k.boost=Math.max(k.boost,BOOST[k.tier-1]);k.pv+=.9+k.tier*.5;ev('turbo',k.tier)}k.dr=0;k.cg=0;k.tier=0}
   const a=Math.atan2(vr,Math.max(4,Math.abs(vf)));k.slip=a;let tw;
   if(k.dr){
-   const inn=st*k.dr,bt=-k.dr*(.3+(inn>0?P.di:P.op)*inn),kd=3.35*(grip<1?.86:1);const av=-vr*kd*dt;vr+=av;
-   tw=kd*Math.sin(a)+(bt-a)*7.5;k.cg+=dt*(k.off?.4:1)*(.72+.5*Math.max(0,inn))*clamp(Math.abs(a)/.3,.3,1.15);
+   const inn=clamp(st*k.dr,-1,1);k.dt=(k.dt||0)+dt;
+   // giro de la trayectoria (rad/s): contravolante a fondo casi recto, neutro medio, a favor cerrado
+   const om=(inn>0?lerp(P.om,P.oi,inn):lerp(P.om,P.oo,-inn))*Math.min(1,P.r0+k.dt*3)*(grip<1?.9:1)*(k.off?.8:1)*clamp(vf/26,.55,1)*clamp(vf/40,1,1.3),dl=-k.dr*om*dt,c=Math.cos(dl),n=Math.sin(dl),f=vf*c+vr*n;vr=vr*c-vf*n;vf=f;
+   tw=-k.dr*om+(-k.dr*(.33+.15*inn)-a)*8;
+   k.cg+=dt*(k.off?.4:1)*(inn>0?lerp(1,1.35,inn):lerp(1,.6,-inn));
    const t=k.cg>TIERS[2]?3:k.cg>TIERS[1]?2:k.cg>TIERS[0]?1:0;if(t>k.tier){k.tier=t;ev('tier',t)}
   }else{
    const mx=(k.stun>0?13:P.gr*grip*(k.off?.62:1))*dt;vr+=clamp(-vr*Math.min(1,15*dt)/1,-mx,mx);
    tw=-st*lerp(P.t0,P.t1,clamp((Math.abs(vf)-8)/32,0,1))*clamp(vf/7,-1,1)*(k.off?.85:1);
   }
   k.w=damp(k.w,tw,k.dr?16:12,dt);
- }else{if(k.dr){if(!inp.dr){if(k.tier>0)k.rel=k.tier;k.dr=0;k.cg=0;k.tier=0}else k.cg+=dt*.6}k.w=damp(k.w,-st*(k.glide?.85:.5),5,dt);if(k.boost>0&&vf<vm)vf+=20*dt;if(k.glide){const y=-k.w*dt,c=Math.cos(y),n=Math.sin(y),f=vf*c-vr*n;vr=(vf*n+vr*c)*Math.exp(-3*dt);vf=f}}
+ }else{if(k.dr){if(!inp.dr){const e=Math.atan2(vr,vf);k.yaw-=e;k.vo+=e;if(k.tier>0)k.rel=k.tier;k.dr=0;k.cg=0;k.tier=0}else k.cg+=dt*.6}k.w=damp(k.w,-st*(k.glide?.85:.5),5,dt);if(k.boost>0&&vf<vm)vf+=20*dt;if(k.glide){const y=-k.w*dt,c=Math.cos(y),n=Math.sin(y),f=vf*c-vr*n;vr=(vf*n+vr*c)*Math.exp(-3*dt);vf=f}}
  // la goma consume energía, pero un arcade devuelve casi toda: girar no te clava
  const sp1=Math.hypot(vf,vr),lost=sp0-sp1;if(k.gnd&&lost>0&&k.stun<=0&&vm>0&&vf<vm*1.02){const r=(sp1+lost*(k.dr?.8:.6))/Math.max(1,sp1);vf*=r;vr*=r}
  k.vx=fx0*vf+rx0*vr;k.vz=fz0*vf+rz0*vr;k.yaw=wrapA(k.yaw+k.w*dt);k.x+=k.vx*dt;k.z+=k.vz*dt;
@@ -61,6 +67,7 @@ export function step(k,inp,T,env,dt,ev){
  const sub=dt;k.hv+=(-190*k.hb-17*k.hv)*sub;k.hb=clamp(k.hb+k.hv*sub,-.42,.34);
  const pt=k.gnd?pg+clamp(k.acc*.0032,-.12,.1):clamp(k.vy/Math.max(18,k.sp)*.8,-.35,.4),rt=k.gnd?rg-clamp(k.w*k.sp*.0022,-.13,.13)*-1:0;
  k.pv+=((pt-k.pitch)*150-16*k.pv)*sub;k.pitch+=k.pv*sub;k.rv+=((rt-k.roll)*130-13*k.rv)*sub;k.roll+=k.rv*sub;
+ k.vo*=Math.exp(-7*dt);
  // temporizadores
  for(const n of['boost','stun','slow','inv','shield','trick'])if(k[n]>0)k[n]=Math.max(0,k[n]-(n==='trick'?0:dt));
  return mv}
@@ -71,13 +78,15 @@ export function collide(a,b,sa,sb,ev){const dx=b.x-a.x,dz=b.z-a.z,D=dx*dx+dz*dz,
   a.vx-=nx*j*sa*ma;a.vz-=nz*j*sa*ma;b.vx+=nx*j*sb*mb;b.vz+=nz*j*sb*mb;
   const ya=(-Math.sin(a.yaw)*nz+Math.cos(a.yaw)*nx),yb=(-Math.sin(b.yaw)*nz+Math.cos(b.yaw)*nx);a.w+=clamp(ya*j*.05,-.8,.8)*(sa>0);b.w-=clamp(yb*j*.05,-.8,.8)*(sb>0);a.rv+=ya*j*.12*(sa>0);b.rv-=yb*j*.12*(sb>0);ev(-rv,a,b,(a.x+b.x)/2,(a.z+b.z)/2)}}
 // ayuda para jugadores: suma volante hacia la trazada sin quitar el control y levanta el pie en curvas cerradas
-export function assist(k,T,inp,o){o.st=inp.st;o.dr=inp.dr;o.thr=1;o.brk=false;if(!k.gnd||k.stun>0)return o;const w=T.w(k.s);
+export function assist(k,T,inp,o){o.st=inp.st;o.dr=inp.dr;o.thr=1;o.brk=false;o.as=1;if(!k.gnd||k.stun>0)return o;const w=T.w(k.s);
  if(!k.dr){T.at(k.s+7+k.sp*.36,clamp(k.d,-w+2.8,w-2.8),o.t);const e=wrapA(Math.atan2(-(o.t.x-k.x),-(o.t.z-k.z))-k.yaw),h=clamp(-e*2.6,-1,1),x=clamp((Math.abs(k.d)-w+3)/3.5,0,1),out=inp.st*k.d>0,a=Math.abs(inp.st);
   // sin tocar: sigue la pista. Tocando a favor: completa el giro. En contra: solo frena si te sales
   o.st=clamp(inp.st*(out?1-.75*x:1)+h*(a<.12?.85:h*inp.st>0?P.fa:P.co+.6*x),-1,1)}
- else{const mv=Math.atan2(-k.vx,-k.vz);T.at(k.s+8+k.sp*P.la,clamp(k.d,-w+3,w-3),o.t);const e=wrapA(Math.atan2(-(o.t.x-k.x),-(o.t.z-k.z))-mv),h=clamp(-e*3.2,-1,1);o.st=clamp(inp.st*(1-P.dm)+h*P.dh,-1,1)}
- if(k.boost<=0){let m=0;for(let q=3;q<k.sp*.8;q+=4)m=Math.max(m,Math.abs(T.k(k.s+q))*(1-q/110));const vt=Math.sqrt((k.dr||inp.dr?P.vd:P.vn)/Math.max(.004,m));if(k.vf>vt+1){o.thr=0;o.brk=k.vf>vt+3}}return o}
-export const P={t0:2.8,t1:1.6,gr:70,di:.28,vn:35,vd:50,la:.46,dm:.6,dh:1.1,op:.55,fa:.6,co:.55};
+ else{const mv=Math.atan2(-k.vx,-k.vz);T.at(k.s+8+k.sp*P.la,clamp(k.d,-w+3,w-3),o.t);const e=wrapA(Math.atan2(-(o.t.x-k.x),-(o.t.z-k.z))-mv),h=clamp(-e*3.2,-1,1);const x=clamp((Math.abs(k.d)-w+4)/4,0,1),out=(k.d>0?1:-1)*k.dr<0,q=h*k.dr<0;
+  // derrapando mandas tú: la ayuda solo empuja si el arco te lleva contra un borde
+  o.st=clamp(inp.st+h*(P.da+(out!==q?P.dx*x:0)),-1,1)}
+ if(k.boost<=0){let m=0;for(let q=3;q<k.sp*.8;q+=4)m=Math.max(m,Math.abs(T.k(k.s+q))*(1-q/110));const vt=Math.sqrt((k.dr||inp.dr?P.vd:P.vn)/Math.max(.004,m));if(k.vf>vt+1){o.thr=0;o.brk=!k.dr&&k.vf>vt+3}}return o}
+export const P={r0:.7,ex:.4,t0:2.8,t1:1.6,gr:70,oi:2.2,om:.75,oo:.15,vn:35,vd:45,la:.4,da:.5,dx:.9,fa:.6,co:.55};
 // conducción automática
 export function drive(k,T,o,dt,lvl=1){
  const la=9+k.sp*.42,kk=T.k(k.s+la*1.25),w=T.w(k.s+la);let td=clamp(-kk*w*26,-w*.62,w*.62)+k.lane*(1-Math.min(1,Math.abs(kk)*45));if(o.avoid!==undefined)td=o.avoid;

@@ -2,7 +2,7 @@
 import*as T from'three';
 import{mk,canvasTex}from'./gfx.js';
 import{P,as,merge,move,rb,cyl,sph,cone,tor,lathe,shell,poly,V}from'./geo.js';
-export const CHARS=[['Rayo','#f0231d','#ffffff','Deportivo de escaparate'],['Bruto','#06a5a0','#ffd21f','Ruedas grandes, cero modales'],['Furgo','#ff7a1a','#fff3dc','Siempre va de vacaciones'],['Flecha','#118a43','#ffd21f','Clásico de carreras'],['Taxi','#ffbe0b','#17161c','Llega antes que tú'],['Fogón','#7a2ce8','#ff8a1f','Medio coche, medio motor'],['Helado','#ff6fa5','#fffaf0','Reparte frío y adelantamientos'],['Cohete','#dfe6ee','#ff4a1c','Prototipo sin frenos']];
+export const CHARS=[['Bolt','#f0231d','#ffffff'],['Brute','#06a5a0','#ffd21f'],['Camper','#ff7a1a','#fff3dc'],['Arrow','#118a43','#ffd21f'],['Taxi','#ffbe0b','#17161c'],['Hotrod','#7a2ce8','#ff8a1f'],['Gelato','#ff6fa5','#fffaf0'],['Rocket','#dfe6ee','#ff4a1c']];
 const BK='#15151b',CR='#e4e9f0',GL='#18222f';
 const pin=(r,ps)=>as(r,0,0,ps),chr=ps=>as(.12,1,0,ps),glass=ps=>as(.06,.25,0,ps),lit=ps=>as(.3,0,.9,ps),mat_=ps=>as(.75,0,0,ps);
 const two=f=>[-1,1].flatMap(f);

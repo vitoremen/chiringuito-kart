@@ -7,7 +7,7 @@ const read=()=>{const h=location.hash.slice(1).toUpperCase();return/^[A-Z0-9]{8}
 export function connect(onChange){
  let code=read();if(!code){code=rand(8);history.replaceState(null,'','#'+code)}
  addEventListener('hashchange',()=>{const c=read();if(c&&c!==code)location.reload()});
- const id=rand(12).toLowerCase(),base='chiringuito-kart/v5/'+code+'/',peers=new Map;let pres={},seq=0,up=false,out=0,last=0;
+ const id=rand(12).toLowerCase(),base='chiringuito-kart/v6/'+code+'/',peers=new Map;let pres={},seq=0,up=false,out=0,last=0;
  const net={id,code,peers,get up(){return up},set(p){Object.assign(pres,p);for(const k in pres)if(pres[k]===null)delete pres[k];if(!out)out=setTimeout(tx,Math.max(0,62-(Date.now()-last)))},on:null};
  const cs=(window.__brokers||BROKERS).map(u=>mqtt.connect(u,{clientId:'ck'+rand(16),clean:true,keepalive:20,reconnectPeriod:2500,connectTimeout:8000,will:{topic:base+id,payload:'',qos:0,retain:false}}));
  const state=()=>{const s=cs.some(c=>c.ready);if(s!==up){up=s;onChange()}};

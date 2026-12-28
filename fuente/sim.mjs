@@ -1,0 +1,3 @@
+// rivales automáticos: vueltas, golpes y turbos por circuito
+import{buildTrack}from'./src/track.js';import{TRACKS}from'./src/tracks.js';import*as F from'./src/physics.js';
+for(const d of TRACKS){const T=buildTrack(d),e=d.id==='bano'?{grip:.84}:{},r=[];for(const lvl of[.3,.7,1]){const c={},k=F.newKart({lane:2}),o={t:{}};F.place(k,T,-6,0);let t=0,laps=[];const ev=(n,v)=>{if(n!=='wall'||v>2.5)c[n]=(c[n]||0)+1};while(t<150&&laps.length<2){F.drive(k,T,o,1/120,lvl);F.step(k,o,T,e,1/120,ev);t+=1/120;if(k.prog>T.L*(laps.length+1))laps.push(t)}r.push(laps.map(x=>x.toFixed(1)).join('/')+' g'+(c.wall||0)+' d'+(c.drift||0)+' t'+(c.turbo||0))}console.log(d.id.padEnd(10),r.join('  |  '))}
