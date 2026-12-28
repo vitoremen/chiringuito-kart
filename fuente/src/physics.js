@@ -74,10 +74,10 @@ export function collide(a,b,sa,sb,ev){const dx=b.x-a.x,dz=b.z-a.z,D=dx*dx+dz*dz,
 export function assist(k,T,inp,o){o.st=inp.st;o.dr=inp.dr;o.thr=1;o.brk=false;if(!k.gnd||k.stun>0)return o;const w=T.w(k.s);
  if(!k.dr){T.at(k.s+7+k.sp*.36,clamp(k.d,-w+2.8,w-2.8),o.t);const e=wrapA(Math.atan2(-(o.t.x-k.x),-(o.t.z-k.z))-k.yaw),h=clamp(-e*2.6,-1,1),x=clamp((Math.abs(k.d)-w+3)/3.5,0,1),out=inp.st*k.d>0,a=Math.abs(inp.st);
   // sin tocar: sigue la pista. Tocando a favor: completa el giro. En contra: solo frena si te sales
-  o.st=clamp(inp.st*(out?1-.75*x:1)+h*(a<.12?.85:h*inp.st>0?.6:.2+.6*x),-1,1)}
+  o.st=clamp(inp.st*(out?1-.75*x:1)+h*(a<.12?.85:h*inp.st>0?P.fa:P.co+.6*x),-1,1)}
  else{const mv=Math.atan2(-k.vx,-k.vz);T.at(k.s+8+k.sp*P.la,clamp(k.d,-w+3,w-3),o.t);const e=wrapA(Math.atan2(-(o.t.x-k.x),-(o.t.z-k.z))-mv),h=clamp(-e*3.2,-1,1);o.st=clamp(inp.st*(1-P.dm)+h*P.dh,-1,1)}
  if(k.boost<=0){let m=0;for(let q=3;q<k.sp*.8;q+=4)m=Math.max(m,Math.abs(T.k(k.s+q))*(1-q/110));const vt=Math.sqrt((k.dr||inp.dr?P.vd:P.vn)/Math.max(.004,m));if(k.vf>vt+1){o.thr=0;o.brk=k.vf>vt+3}}return o}
-export const P={vn:35,vd:50,la:.36,dm:.6,dh:1.1,op:.55};
+export const P={vn:35,vd:50,la:.36,dm:.6,dh:1.1,op:.55,fa:.6,co:.7};
 // conducción automática
 export function drive(k,T,o,dt,lvl=1){
  const la=9+k.sp*.42,kk=T.k(k.s+la*1.25),w=T.w(k.s+la);let td=clamp(-kk*w*26,-w*.62,w*.62)+k.lane*(1-Math.min(1,Math.abs(kk)*45));if(o.avoid!==undefined)td=o.avoid;
@@ -86,3 +86,7 @@ export function drive(k,T,o,dt,lvl=1){
  if(!k.bdr&&near>.017&&k.vf>23&&lvl>.4&&st*kd>.2&&k.gnd&&k.stun<=0)k.bdr=1;if(k.bdr&&(near<.013&&here<.022||(k.dr&&(st*k.dr<-.6||kd*k.dr<0&&near>.01))))k.bdr=0;
  let m=0;for(let q=4;q<k.sp*.75;q+=5)m=Math.max(m,Math.abs(T.k(k.s+q))*(1-q/90));const vt=Math.sqrt((lvl>.4?54:42)/Math.max(.004,m));
  o.st=st;o.dr=!!k.bdr;o.brk=false;o.thr=k.vf>vt+3?0:1;o.brk=k.vf>vt+8&&k.boost<=0;return o}
+
+// botón digital → volante: arranca suave, llega a fondo si se mantiene y vuelve solo al soltar
+export const PR={k0:.6,a:6,b:6,m:.62,r:18};
+export function press(x,s,dt){if(!s){const y=Math.abs(x)-PR.r*dt;return y>0?Math.sign(x)*y:0}let v=x*s;if(v<PR.k0)v=PR.k0;v+=(v<PR.m?PR.a:PR.b)*dt;return Math.min(1,v)*s}

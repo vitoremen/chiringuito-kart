@@ -11,18 +11,19 @@ export function engine(live,v,dr,off,bo,air){if(!AC)return;const t=AC.currentTim
 function tone(f,t=.12,type='square',v=.12,to=f,del=0,out=mg){if(!AC||!on)return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+del;o.type=type;o.frequency.setValueAtTime(f,n);if(to!==f)o.frequency.exponentialRampToValueAtTime(Math.max(20,to),n+t);g.gain.setValueAtTime(0.0001,n);g.gain.linearRampToValueAtTime(v,n+.006);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g);g.connect(out);o.start(n);o.stop(n+t+.02)}
 function noise(t,v,f,del=0,ty='lowpass',out=mg){if(!AC||!on)return;const b=AC.createBufferSource(),q=AC.createBiquadFilter(),g=AC.createGain(),n=AC.currentTime+del;b.buffer=nb;b.loop=true;q.type=ty;q.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+t);b.connect(q);q.connect(g);g.connect(out);b.start(n,Math.random());b.stop(n+t+.02)}
 export const SFX={box(){noise(.18,.2,3500,0,'highpass');[660,880,1320].forEach((f,i)=>tone(f,.12,'triangle',.22,f,i*.05))},roll(){tone(900,.04,'triangle',.1)},got(){tone(988,.1,'triangle',.25);tone(1318,.18,'triangle',.25,1318,.08)},
- boost(n=1){noise(.7,.4,900+n*300,0,'bandpass');tone(150+n*40,.55,'sawtooth',.16,700+n*200);tone(75,.4,'sine',.5,45)},hit(){noise(.35,.5,900);tone(300,.4,'square',.14,60);tone(95,.3,'sine',.7,40)},toss(){noise(.2,.2,1500,0,'bandpass');tone(280,.18,'triangle',.3,640)},gull(){[0,.17,.34].forEach(d=>tone(1500,.14,'sawtooth',.06,850,d))},shield(){[400,600,800].forEach((f,i)=>tone(f,.3,'sine',.2,f*1.5,i*.05))},
+ boost(n=1){noise(.7,.4,900+n*300,0,'bandpass');tone(150+n*40,.55,'sawtooth',.16,700+n*200);tone(75,.4,'sine',.5,45)},hit(){noise(.35,.5,900);tone(300,.4,'square',.14,60);tone(95,.3,'sine',.7,40)},toss(){noise(.2,.2,1500,0,'bandpass');tone(280,.18,'triangle',.3,640)},ink(){noise(.35,.35,700,.9);tone(520,.35,'sine',.3,120,.75)},shield(){[400,600,800].forEach((f,i)=>tone(f,.3,'sine',.2,f*1.5,i*.05))},
  bump(v=1){noise(.12,.25*v,500);tone(130,.12,'sine',.5*v,55)},wall(v=1){noise(.2,.4*v,1200);tone(100,.16,'triangle',.45*v,45)},c(){tone(392,.22,'triangle',.4);tone(784,.2,'square',.05)},go(){[523,784,1046].forEach(f=>tone(f,.7,'triangle',.25));noise(.4,.2,4000,0,'highpass')},lap(){[523,659,784,1046].forEach((f,i)=>tone(f,.16,'triangle',.25,f,i*.08))},coin(n){tone(980+n*40,.07,'square',.06);tone(1470+n*60,.14,'square',.06,1470+n*60,.06)},
  jump(){tone(220,.4,'triangle',.25,700);noise(.3,.12,900,0,'bandpass')},land(v=1){noise(.16,.4*v,380);tone(110,.16,'sine',.6*v,45)},tier(n){tone([620,820,1080][n-1],.16,'sawtooth',.07,[900,1250,1700][n-1]);noise(.12,.12,5000,0,'highpass')},trick(){[784,988,1318].forEach((f,i)=>tone(f,.1,'triangle',.22,f,i*.05))},hop(){tone(240,.09,'triangle',.16,380)},prop(){noise(.09,.25,1800,0,'bandpass');tone(500,.08,'triangle',.18,200)},
  win(){[523,659,784,1046,784,1046,1318].forEach((f,i)=>tone(f,.22,'triangle',.3,f,i*.12))},ui(){tone(720,.05,'triangle',.18,980)}};
-// música original: cadencia andaluza con batería, bajo, palmas y melodía
-const B=[110,98,87.31,82.41],CH=[[220,261.6,329.6],[196,246.9,293.7],[174.6,220,261.6],[164.8,207.7,246.9]];
-const ML=[[440,0,523,494,440,0,330,392],[392,0,494,440,392,0,294,330],[349,0,440,392,349,392,440,523],[494,415,330,415,494,523,494,0],[659,0,587,523,587,0,440,0],[587,0,523,494,523,0,392,0],[523,494,440,494,523,0,440,349],[330,415,494,415,659,0,494,415]];let N=0,T_=0,play=0;
+// música original: marcha de juguete con glockenspiel, palmas y bajo saltarín
+const h=n=>440*2**((n-69)/12),B=[48,45,41,43],CH=[[64,67,72],[64,69,72],[65,69,72],[62,67,71]];
+const ML=[[76,0,79,76,72,0,74,76],[76,0,72,69,72,0,69,0],[77,0,81,77,72,74,76,77],[74,71,67,71,74,76,74,0],[84,0,83,79,76,0,79,0],[81,0,79,76,72,0,76,0],[77,76,77,79,81,0,77,74],[79,0,74,76,79,83,79,0]];let N=0,T_=0,play=0;
 export const music=m=>{if(m!==play){play=m;N=0;T_=0}};
-setInterval(()=>{if(!AC||!on||!play||document.hidden||AC.state!=='running'){T_=0;return}const e=60/(play===3?168:play===2?146:112)/2;if(!T_||T_<AC.currentTime-.3)T_=AC.currentTime+.06;
- while(T_<AC.currentTime+.24){const d=Math.max(0,T_-AC.currentTime),b=(N>>3)%4,i=N%8,sec=(N>>5)%4,lob=play===1;
-  if(!lob||i%4===0)tone(B[b]*(i%4===3?1.5:i%2?1:1),e*.85,'sawtooth',i%2&&lob?.001:.1,B[b]*(i%4===3?1.5:1)*.995,d,mus);tone(B[b]/2,e,'sine',.28,B[b]/2,d,mus);
-  if(i%4===2||(i===7&&!lob))for(const f of CH[b])tone(f*2,e*.6,'triangle',.05,f*2,d,mus);
-  const m=ML[b+(sec>1?4:0)][i];if(m&&!(lob&&sec%2)){tone(m,e*1.1,'square',.045,m,d,mus);tone(m*1.004,e*1.1,'triangle',.09,m*1.004,d,mus);if(!lob)tone(m,e*.7,'triangle',.025,m,d+e*1.5,mus)}
-  if(!lob){if(i%4===0)tone(130,.14,'sine',.75,42,d,mus);if(i%4===2){noise(.13,.3,1900,d,'bandpass',mus);tone(190,.08,'triangle',.25,120,d,mus)}noise(.035,i%2?.12:.06,7500,d,'highpass',mus);if((i===3||i===6)&&sec%2)noise(.05,.28,1500,d,'bandpass',mus)}
+const bell=(f,v,d)=>{tone(f,.5,'sine',v,f,d,mus);tone(f*3,.16,'sine',v*.35,f*3,d,mus);tone(f*2,.3,'triangle',v*.25,f*2,d,mus)};
+setInterval(()=>{if(!AC||!on||!play||document.hidden||AC.state!=='running'){T_=0;return}const e=60/(play===3?176:play===2?152:116)/2;if(!T_||T_<AC.currentTime-.3)T_=AC.currentTime+.06;
+ while(T_<AC.currentTime+.24){const sw=N%2?e*.12:0,d=Math.max(0,T_-AC.currentTime)+sw,b=(N>>3)%4,i=N%8,sec=(N>>5)%4,lob=play===1;
+  if(i%2===0||(!lob&&i===7)){const f=h(B[b]+(i%4===2?7:i===7?12:0)-0);tone(f,e*1.1,'triangle',.34,f,d,mus);tone(f/2*1,e*.8,'sine',.24,f/2,d,mus)}
+  if(i%2===1)for(const n of CH[b])tone(h(n),e*.45,'square',.022,h(n),d,mus);
+  const m=ML[b+(sec>1?4:0)][i];if(m&&!(lob&&sec%2)){bell(h(m+12),lob?.07:.1,d);if(!lob)tone(h(m),e*.8,'square',.03,h(m),d,mus)}
+  if(!lob){if(i%4===0)tone(140,.14,'sine',.7,45,d,mus);if(i%4===2){noise(.1,.26,2300,d,'bandpass',mus);tone(210,.07,'triangle',.22,130,d,mus)}noise(.03,i%2?.1:.05,8000,d,'highpass',mus);if(sec===3&&i>5)noise(.05,.2,3200,d,'bandpass',mus)}else if(i%4===2)noise(.04,.07,5000,d,'highpass',mus)
   N++;T_+=e}},80);

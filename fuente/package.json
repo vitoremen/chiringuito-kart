@@ -11,6 +11,8 @@
   "license": "ISC",
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.0",
+    "@fontsource-variable/rubik": "^6.0.0",
+    "@fontsource/bagel-fat-one": "^6.0.0",
     "@fontsource/lilita-one": "^6.0.0",
     "esbuild": "^0.28.2",
     "mqtt": "^5.10.1",
