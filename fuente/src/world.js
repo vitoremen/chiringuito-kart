@@ -1,5 +1,6 @@
 // Habitación gigante con la pista de juguete. Todo lo fijo se funde en pocos trozos y la sombra se calcula una vez.
 import*as T from'three';
+import{makeBoxes}from'./boxes.js';
 import{P,as,merge,move,rb,box,cyl,sph,cone,tor,lathe,V}from'./geo.js';
 import{G,ROOM,pila}from'./rooms.js';
 import{atlas,decal}from'./atlas.js';
@@ -131,11 +132,10 @@ export function buildWorld(def){
  {const m=mesh(merge(wp),mk({env:.5}),false,def.id==='jardin');m.receiveShadow=false;if(wd.length){const e=mesh(merge(wd,['position','normal','uv']),mGlo,false,false);if(def.id==='escritorio')e.material=mGlo}}
  if(def.id==='bano'){const f=[];for(let i=0;i<34;i++){const s=R()*L,d=(R()<.5?-1:1)*(TR.w(s)+7+R()*30);TR.at(s,d,o);if(!free(o.x,o.z,5))continue;for(let k=0;k<5;k++)f.push([o.x+(R()-.5)*8,o.z+(R()-.5)*8,2+R()*3.4])}for(const q of f)at(q[0],q[1]).p.push(...as(.35,0,.06,[P(sph(1,10,7),'#ffffff',q[0],q[2]*.25,q[1],0,0,0,q[2],q[2]*.75,q[2])]))}
  for(const c of cel){if(c.p.length)mesh(merge(c.p),mStat);if(c.d.length)mesh(merge(c.d,['position','normal','uv']),mDec,false)}
- // --- cubos sorpresa, chapas
- const qt=canvasTex(128,128,(x,w)=>{x.fillStyle='#ffb800';x.fillRect(0,0,w,w);x.fillStyle='#ffd45a';x.fillRect(12,12,104,104);x.strokeStyle='#d97a00';x.lineWidth=4;x.strokeRect(12,12,104,104);x.fillStyle='#f0231d';x.font='400 100px "Bagel Fat One",Rubik,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('?',64,70)});own.push(qt);
- W.boxM=new T.InstancedMesh(new T.BoxGeometry(1.75,1.75,1.75),mk({map:qt,rm:[.35,0,.22],vc:false,env:.9}),TR.boxes.length);W.boxM.frustumCulled=false;g.add(W.boxM);
+ // --- cápsulas sorpresa, chapas
+ W.boxM=makeBoxes(TR.boxes.length);own.push(W.boxM.tex);g.add(W.boxM.g);
  {const ps=[];ps.push(...as(.2,.8,.1,[P(cyl(.6,.6,.13,20),'#f0231d',0,0,.05,HP),P(tor(.6,.1,5,20),'#ffd45a'),P(cyl(.34,.34,.18,12),'#ffd45a',0,0,.05,HP)]));W.coinM=new T.InstancedMesh(merge(ps),mk({env:1.2}),TR.coins.length);W.coinM.frustumCulled=false;g.add(W.coinM)}
- for(const a of[TR.boxes,TR.coins])for(const p of a){TR.at(p.s,p.d,o);p.x=o.x;p.y=o.y;p.z=o.z;p.off=-99}
+ for(const a of[TR.boxes,TR.coins])for(const p of a){TR.at(p.s,p.d,o);p.x=o.x;p.y=o.y;p.z=o.z;p.a=o.a;p.sl=o.sl;p.off=-99}
  // --- obstáculos con cuerda
  const oi=['cuarto','cocina','escritorio','jardin','bano','garaje'].indexOf(def.id),roll=oi===1||oi===5;W.oi=oi;W.roll=roll;W.obsS=1;const og=merge(OBS[def.id]()),om=mk({env:1.1});for(const p of TR.obs){p.m=new T.Mesh(og,om);p.sh=new T.Mesh(blobG,blobMat());p.sh.renderOrder=1;g.add(p.m,p.sh)}
  W.obsAt=(p,t,r)=>{const w=TR.w(p.s)-1.6;if(roll){const u=((t*.16+p.ph)%1+1)%1;r.d=lerp(-w-3,w+3,u);r.v=1;r.a=u*(2*w+6)/1.75;r.y=1.75;r.on=smooth(0,.07,u)*smooth(1,.93,u)}else{r.d=Math.sin(t*.8+p.ph)*w*.85;r.v=Math.cos(t*.8+p.ph);r.a=0;r.y=Math.abs(Math.sin(t*5+p.ph))*[.1,0,.35,.12,.25][oi];r.on=1}r.s=p.s;return r};
