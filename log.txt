@@ -1,0 +1,17 @@
+22:39:03 commit 6125b8b773c4a4f7666cd77779890892e48cee15
+22:39:03 compilación para iPhone: success
+** BUILD SUCCEEDED **
+2026-12-31 22:40:14.757 appintentsmetadataprocessor[2436:10563] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+iPhone 16 Plus iOS-26-2
+22:40:17 arrancando
+22:41:39 arrancado
+22:42:05 instalada
+22:44:21 launch sin respuesta
+ios/prueba.sh: line 5:  4447 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV' "$@"
+22:45:14 captura 1
+22:45:32 captura 2
+22:45:49 captura 3
+22:46:06 captura 4
+22:46:23 captura 5
+22:47:36 la app sigue abierta
+22:47:37 FIN la carrera no llegó a empezar
